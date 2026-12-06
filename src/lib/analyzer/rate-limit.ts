@@ -17,6 +17,18 @@ const perIpDay = limiter(Ratelimit.slidingWindow(15, "1 d"), "analyzer:ip:d");
 const everyone = limiter(Ratelimit.fixedWindow(dailyTotal, "1 d"), "analyzer:all:d");
 
 /**
+ * One cheap write so Upstash sees the database in use: a free database that
+ * gets no commands for a while is archived. Called by the daily Vercel cron
+ * (`/api/cron/redis-keepalive`). `null` = no Redis configured.
+ */
+export async function touchRedis(): Promise<string | null> {
+  if (!redis) return null;
+  const now = new Date().toISOString();
+  await redis.set("keepalive:last", now);
+  return now;
+}
+
+/**
  * Per-IP limits first, so one visitor cannot drain the shared daily budget,
  * then the global cap that keeps us inside the Groq quota (free plan: ~200K tokens/day, ~1.3K per analysis measured). `unconfigured` = no Redis.
  */
