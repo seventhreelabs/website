@@ -1,7 +1,7 @@
 import type { CmssyDataCacheOptions } from "@cmssy/next/server";
 import { BRANDING_CONTEXT_KEY } from "@/lib/cmssy/branding";
 import { LATEST_POSTS_CONTEXT_KEY, POSTS_CONTEXT_KEY } from "@/lib/posts";
-import { posts } from "@/services/posts";
+import { blogPage, posts } from "@/services/posts";
 import { siteBranding } from "@/services/site";
 
 export const BLOG_SLUG = "/blog";
@@ -17,14 +17,18 @@ export async function buildAppContext(
   cache?: CmssyDataCacheOptions,
   preview = false,
 ): Promise<Record<string, unknown>> {
-  const [branding, latest, all] = await Promise.all([
+  const article = slug.match(/^\/blog\/([^/]+)$/);
+  const [branding, all, page] = await Promise.all([
     siteBranding(cache),
-    posts(locale, cache, LATEST, preview),
-    slug === BLOG_SLUG ? posts(locale, cache, undefined, preview) : Promise.resolve(undefined),
+    posts(locale, cache),
+    article ? blogPage(article[1], locale, cache, preview) : null,
   ]);
+  // Cards need no article HTML (which may contain embedded images).
+  const cards = all.map((post) => ({ ...post, body: "" }));
   return {
     [BRANDING_CONTEXT_KEY]: branding,
-    [LATEST_POSTS_CONTEXT_KEY]: latest,
-    ...(all ? { [POSTS_CONTEXT_KEY]: all } : {}),
+    [LATEST_POSTS_CONTEXT_KEY]: cards.slice(0, LATEST),
+    ...(slug === BLOG_SLUG && { [POSTS_CONTEXT_KEY]: cards }),
+    ...(page?.post && { blogPost: { ...page.post, body: "" } }),
   };
 }

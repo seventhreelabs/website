@@ -15,7 +15,7 @@ export const blogListProps = {
   emptyText: fields.text({ label: "Tekst, gdy nie ma wpisów" }),
 };
 
-/** All published posts, newest first. The list comes from the `post` model, not from the editor. */
+/** All published posts, newest first. */
 export default function BlogList({ content, context }: BlockProps<typeof blogListProps>) {
   const posts = readPosts(context?.app, POSTS_CONTEXT_KEY);
   const locale = context?.locale;

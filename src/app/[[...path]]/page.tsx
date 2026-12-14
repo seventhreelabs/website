@@ -3,8 +3,8 @@ import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
 import { mediaUrl } from "@cmssy/react";
 import { localizedPath, splitLocaleFromPath } from "@cmssy/core/internal";
-import { createCmssyPage, CmssyLayoutSlot } from "@cmssy/next/server";
-import type { CmssyRegion } from "@cmssy/next";
+import { createCmssyPage, CmssyLayoutSlot, CmssyRecordDraftPreview } from "@cmssy/next/server";
+import { resolveEditorOrigin, type CmssyRegion } from "@cmssy/next";
 import { cmssy, type layout } from "@/cmssy.config";
 import { blocks } from "@/cmssy/blocks";
 import { CmssyEditor } from "@/cmssy/editor";
@@ -13,7 +13,7 @@ import { PostArticle } from "@/components/blog/post-article";
 import { postSlug } from "@/lib/posts";
 import { buildAppContext } from "@/services/app-context";
 import { publishedBlocks } from "@/services/markdown";
-import { post, postIndex } from "@/services/posts";
+import { blogPage, post, postIndex, previewRecord } from "@/services/posts";
 import { pageMeta, publishedPaths } from "@/services/pages";
 import { siteLocales } from "@/lib/cmssy/locales";
 import { markdownPath, siteUrl, slugFromPath } from "@/lib/site-url";
@@ -50,7 +50,7 @@ const CmssyPage = createCmssyPage(cmssy, blocks, {
     buildAppContext(page.slug ?? "/", locale, cache, (await draftMode()).isEnabled),
 });
 
-/** `["blog", slug]` after the language prefix - a post from the `post` model, not a cmssy page. */
+/** `["blog", slug]` after the language prefix. */
 function postSlugFromPath(pagePath: string[] | undefined): string | null {
   return pagePath?.length === 2 && pagePath[0] === "blog" ? pagePath[1] : null;
 }
@@ -193,8 +193,12 @@ export default async function Page(props: PageProps) {
   const { locale, path: pagePath } = splitLocaleFromPath(path, locales);
   const postId = postSlugFromPath(pagePath);
   const context = await buildAppContext(postId ? postSlug(postId) : slugFromPath(pagePath), locale, cache, preview);
-  // A post is not a cmssy page, so it has no layout of its own: use the blog page's header and footer.
-  const layoutPath = (postId ? path?.slice(0, -1) : path) ?? [];
+  const draft = postId && preview && (await props.searchParams).recordPreview === "1"
+    ? await previewRecord(postId, locale)
+    : null;
+  const article = postId && !draft ? await blogPage(postId, locale, cache, preview) : null;
+  if (postId && !draft && !article?.post) notFound();
+  const layoutPath = (draft ? path?.slice(0, -1) : path) ?? [];
   const slot = (region: CmssyRegion<typeof layout>) => (
     <CmssyLayoutSlot
       config={cmssy}
@@ -209,17 +213,15 @@ export default async function Page(props: PageProps) {
     />
   );
 
-  if (postId) {
-    const found = await post(postId, locale, cache, preview);
-    if (!found) notFound();
+  if (draft) {
     return (
       <>
         {slot("header")}
         <main className="page-main">
-          <PostArticle post={found} locale={locale} blogHref={localizedPath("/blog", locale, locales.defaultLocale)} />
+          <CmssyRecordDraftPreview editorOrigin={resolveEditorOrigin(cmssy.editorOrigin)} applied={draft.applied} />
+          <PostArticle post={draft.found} locale={locale} blogHref={localizedPath("/blog", locale, locales.defaultLocale)} />
         </main>
         {slot("footer")}
-        <PostStructuredData postId={postId} locale={locale} />
       </>
     );
   }
@@ -230,7 +232,7 @@ export default async function Page(props: PageProps) {
       <main className="page-main">
         <CmssyPage {...props} />
       </main>
-      {preview ? null : <StructuredData path={path} />}
+      {!preview && (postId ? <PostStructuredData postId={postId} locale={locale} /> : <StructuredData path={path} />)}
       {slot("footer")}
     </>
   );

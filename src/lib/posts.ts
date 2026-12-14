@@ -1,6 +1,6 @@
 import type { ResolvedMedia } from "@cmssy/core";
 
-/** One blog post (cmssy model `post`), already folded to one language. */
+/** One blog post, already folded to one language. */
 export type Post = {
   id: string;
   slug: string;
@@ -16,7 +16,7 @@ export type Post = {
   inEnglish: boolean;
   seoTitle: string;
   seoDescription: string;
-  /** Record change time from cmssy (ISO). */
+  /** Last change time from cmssy (ISO). */
   updatedAt: string;
 };
 

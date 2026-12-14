@@ -9,3 +9,26 @@ query PublishedPages($workspaceSlug: String!) {
     }
   }
 }
+
+query BlogPage($workspaceSlug: String!, $slug: String!, $previewSecret: String) {
+  public {
+    page {
+      get(workspaceSlug: $workspaceSlug, slug: $slug, previewSecret: $previewSecret) {
+        id slug pageType updatedAt publishedAt seoTitle seoDescription customFields { fieldKey value }
+        blocks { type content }
+        publishedBlocks { type content }
+      }
+    }
+  }
+}
+
+query BlogPages($workspaceId: String!, $offset: Int!) {
+  public {
+    page {
+      byType(workspaceId: $workspaceId, parentSlug: "/blog", pageType: "blog-post", limit: 50, offset: $offset) {
+        items { slug fullSlug publishedAt }
+        hasMore
+      }
+    }
+  }
+}

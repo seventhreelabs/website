@@ -171,6 +171,23 @@ export type PublishedPagesQueryVariables = Exact<{
 
 export type PublishedPagesQuery = { public: { page: { list: Array<{ slug: string, publishedAt: string | null }> } } };
 
+export type BlogPageQueryVariables = Exact<{
+  workspaceSlug: string;
+  slug: string;
+  previewSecret?: string | null | undefined;
+}>;
+
+
+export type BlogPageQuery = { public: { page: { get: { id: string, slug: string, pageType: string, updatedAt: string, publishedAt: string | null, seoTitle: unknown, seoDescription: unknown, customFields: Array<{ fieldKey: string, value: unknown }>, blocks: Array<{ type: string, content: unknown }>, publishedBlocks: Array<{ type: string, content: unknown }> } | null } } };
+
+export type BlogPagesQueryVariables = Exact<{
+  workspaceId: string;
+  offset: number;
+}>;
+
+
+export type BlogPagesQuery = { public: { page: { byType: { hasMore: boolean, items: Array<{ slug: string, fullSlug: string, publishedAt: string | null }> } } } };
+
 export class TypedDocumentString<TResult, TVariables>
   extends String
   implements DocumentTypeDecoration<TResult, TVariables>
@@ -501,3 +518,54 @@ export const PublishedPagesDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<PublishedPagesQuery, PublishedPagesQueryVariables>;
+export const BlogPageDocument = new TypedDocumentString(`
+    query BlogPage($workspaceSlug: String!, $slug: String!, $previewSecret: String) {
+  public {
+    page {
+      get(workspaceSlug: $workspaceSlug, slug: $slug, previewSecret: $previewSecret) {
+        id
+        slug
+        pageType
+        updatedAt
+        publishedAt
+        seoTitle
+        seoDescription
+        customFields {
+          fieldKey
+          value
+        }
+        blocks {
+          type
+          content
+        }
+        publishedBlocks {
+          type
+          content
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<BlogPageQuery, BlogPageQueryVariables>;
+export const BlogPagesDocument = new TypedDocumentString(`
+    query BlogPages($workspaceId: String!, $offset: Int!) {
+  public {
+    page {
+      byType(
+        workspaceId: $workspaceId
+        parentSlug: "/blog"
+        pageType: "blog-post"
+        limit: 50
+        offset: $offset
+      ) {
+        items {
+          slug
+          fullSlug
+          publishedAt
+        }
+        hasMore
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<BlogPagesQuery, BlogPagesQueryVariables>;

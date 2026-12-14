@@ -1,3 +1,6 @@
+import { localizeHref } from "@cmssy/core";
+import { PostArticle } from "@/components/blog/post-article";
+import type { Post } from "@/lib/posts";
 import { fields, type BlockProps, type InferBlockContent } from "@cmssy/react";
 import { RichText } from "@/components/ui/rich-text";
 import { Section } from "@/components/ui/section";
@@ -17,7 +20,18 @@ export const contentProps = {
 };
 
 /** Long-form page: policy, terms, an article. One narrow column of prose. */
-export default function Content({ content }: BlockProps<typeof contentProps>) {
+export default function Content({ content, context }: BlockProps<typeof contentProps>) {
+  const post = context?.app?.blogPost as Post | undefined;
+  if (post) {
+    const locale = context?.locale;
+    return (
+      <PostArticle
+        post={{ ...post, title: content.heading ?? "", excerpt: content.lead ?? "", body: content.body ?? "" }}
+        locale={locale?.current ?? "pl"}
+        blogHref={locale ? localizeHref("/blog", locale) : "/blog"}
+      />
+    );
+  }
   return (
     <Section light={isLightTone(content.tone)} anchor={content.anchor} innerClassName="max-w-3xl">
       <h1 className="m-0 text-header1-clamp font-semibold tracking-heading text-balance">

@@ -5,7 +5,7 @@ export const blogListBlock = defineBlock({
   type: "blog-list",
   label: "Lista wpisów",
   category: "Blog",
-  description: "Wszystkie opublikowane wpisy z modelu „Wpis na blogu”, od najnowszego. Dla strony /blog.",
+  description: "Wszystkie opublikowane wpisy, od najnowszego. Dla strony /blog.",
   component: BlogList,
   props: blogListProps,
 });

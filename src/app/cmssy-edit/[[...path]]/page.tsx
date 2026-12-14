@@ -1,7 +1,8 @@
+import { isVerifiedEditUrl } from "@cmssy/core";
+import { notFound } from "next/navigation";
 import {
   createCmssyEditPage,
   CmssyLayoutSlot,
-  isCmssyEditMode,
 } from "@cmssy/next/server";
 import type { CmssyRegion } from "@cmssy/next";
 import { cmssy, type layout } from "@/cmssy.config";
@@ -28,7 +29,11 @@ const CmssyEditPage = createCmssyEditPage(cmssy, blocks, {
 export default async function EditPage(props: PageProps) {
   const { path } = await props.params;
 
-  const editMode = await isCmssyEditMode();
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(await props.searchParams)) {
+    for (const item of [value].flat()) if (item !== undefined) searchParams.append(key, item);
+  }
+  if (!(await isVerifiedEditUrl({ searchParams }, cmssy))) notFound();
   const locales = await siteLocales();
   const { locale, path: pagePath } = splitLocaleFromPath(path, locales);
   const context = await buildAppContext(slugFromPath(pagePath), locale, undefined, true);
@@ -39,7 +44,7 @@ export default async function EditPage(props: PageProps) {
       blocks={blocks}
       region={region}
       path={path ?? []}
-      editMode={editMode}
+      editMode
       editable={EditableLayout}
       appContext={context}
     />

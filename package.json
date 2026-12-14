@@ -14,9 +14,9 @@
     "eval:analyzer": "tsx --env-file-if-exists=.env scripts/eval-analyzer.ts"
   },
   "dependencies": {
-    "@cmssy/core": "^19.33.0",
-    "@cmssy/next": "^19.33.0",
-    "@cmssy/react": "^19.33.0",
+    "@cmssy/core": "^19.43.0",
+    "@cmssy/next": "^19.43.0",
+    "@cmssy/react": "^19.43.0",
     "@next/third-parties": "16.4.6",
     "@upstash/ratelimit": "^2.2.1",
     "@upstash/redis": "^1.41.0",
@@ -28,8 +28,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@cmssy/cli": "^19.33.0",
-    "@cmssy/eslint-plugin": "^19.33.0",
+    "@cmssy/cli": "^19.43.0",
+    "@cmssy/eslint-plugin": "^19.43.0",
     "@graphql-codegen/cli": "^7.4.6",
     "@graphql-codegen/client-preset": "^6.2.3",
     "@graphql-typed-document-node/core": "^3.2.0",

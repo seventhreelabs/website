@@ -25,7 +25,7 @@ export async function publishedPaths(): Promise<{ path: string[] }[]> {
   );
 
   return data.public.page.list
-    .filter((page) => page.publishedAt)
+    .filter((page) => !page.slug.startsWith("/blog/") && page.publishedAt)
     .flatMap((page) =>
       locales.locales.map((locale) => ({
         path: localizedPath(page.slug, locale, locales.defaultLocale)
@@ -57,7 +57,7 @@ export async function publishedPages(
   ]);
 
   return data.public.page.list
-    .filter((page) => page.publishedAt && page.id !== site?.notFoundPageId)
+    .filter((page) => !page.slug.startsWith("/blog/") && page.publishedAt && page.id !== site?.notFoundPageId)
     .map((page) => ({ slug: page.slug, updatedAt: page.updatedAt }));
 }
 
