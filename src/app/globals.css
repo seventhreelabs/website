@@ -287,6 +287,16 @@ select:focus-visible {
   }
 }
 
+/* Keep the reading scale local to full blog posts. */
+.stl-post {
+  --font-body: clamp(1.125rem, 1rem + 0.4vw, 1.25rem);
+  --font-large-clamp: calc(var(--font-body) + 0.125rem);
+  --font-header4-clamp: calc(var(--font-body) + 0.25rem);
+  --font-label: 0.875rem;
+  --font-small: 1rem;
+  --font-caption: 1rem;
+}
+
 /*
   RichText (components/ui/rich-text.tsx): HTML from the cmssy rich-text editor
   (TipTap). Covers everything its toolbar can insert: h1-h3, lists, blockquote,

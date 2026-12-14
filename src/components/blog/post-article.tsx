@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Balancer from "react-wrap-balancer";
 import { mediaAlt, mediaUrl } from "@cmssy/react";
 import { RichText } from "@/components/ui/rich-text";
 import { Section } from "@/components/ui/section";
@@ -21,11 +22,13 @@ export function PostArticle({ post, locale, blogHref }: PostArticleProps) {
   const cover = mediaUrl(post.cover);
 
   return (
-    <Section innerClassName="max-w-3xl">
+    <Section innerClassName="stl-post max-w-3xl!">
       <a href={blogHref} className="-my-3 inline-block py-3 font-mono text-label uppercase text-rim hover:text-ink">
         ← {t.backToBlog}
       </a>
-      <h1 className="m-0 mt-6 text-header1-clamp font-semibold tracking-heading text-balance">{post.title}</h1>
+      <h1 className="m-0 mt-6 text-header1-clamp font-semibold tracking-heading">
+        <Balancer preferNative={false}>{post.title}</Balancer>
+      </h1>
       <PostMeta
         publishedAt={post.publishedAt}
         author={post.author}
