@@ -1,15 +1,3 @@
-# Published page list - feeds generateStaticParams.
-query PublishedPages($workspaceSlug: String!) {
-  public {
-    page {
-      list(workspaceSlug: $workspaceSlug) {
-        slug
-        publishedAt
-      }
-    }
-  }
-}
-
 query BlogPage($workspaceSlug: String!, $slug: String!, $previewSecret: String) {
   public {
     page {
