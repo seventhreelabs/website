@@ -6,16 +6,14 @@ import { postSlug } from "@/lib/posts";
 import { publishedPages } from "@/services/pages";
 import { postIndex } from "@/services/posts";
 
-// Rendered per request: the page list comes from the tagged cmssy fetch cache,
-// which the revalidate webhook refreshes. A prerendered route kept serving the
-// stale list after a page was unpublished.
+// Read page routes live. Posts still use the tagged content cache.
 export const dynamic = "force-dynamic";
 
 const cache = { revalidate: 3600 };
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteUrl();
-  const [pages, posts, locales] = await Promise.all([publishedPages(cache), postIndex(cache), siteLocales()]);
+  const [pages, posts, locales] = await Promise.all([publishedPages(), postIndex(cache), siteLocales()]);
   const url = (slug: string, locale: string) =>
     `${origin}${localizedPath(slug, locale, locales.defaultLocale)}`;
 

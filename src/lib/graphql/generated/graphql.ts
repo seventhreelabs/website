@@ -82,12 +82,16 @@ export type PublicPageByIdQueryVariables = Exact<{
 
 export type PublicPageByIdQuery = { public: { page: { getById: { id: string, slug: string, pageType: string, publishedBlocks: Array<{ id: string, type: string, content: unknown, style: unknown, advanced: unknown }> } | null } } };
 
-export type PublicPagesQueryVariables = Exact<{
+export type PublicPageSummariesQueryVariables = Exact<{
   workspaceSlug: string;
+  limit?: number | null | undefined;
+  offset?: number | null | undefined;
+  after?: string | null | undefined;
+  includeTotal: boolean;
 }>;
 
 
-export type PublicPagesQuery = { public: { page: { list: Array<{ id: string, slug: string, updatedAt: string, publishedAt: string | null }> } } };
+export type PublicPageSummariesQuery = { public: { page: { listPage: { total?: number, hasMore: boolean, nextCursor: string | null, items: Array<{ id: string, slug: string, updatedAt: string, publishedAt: string | null, order: number }> } } } };
 
 export type PublicPageMetaQueryVariables = Exact<{
   workspaceSlug: string;
@@ -106,6 +110,22 @@ export type PublicPageLayoutsQueryVariables = Exact<{
 
 export type PublicPageLayoutsQuery = { public: { page: { layouts: Array<{ region: string, settings: unknown, blocks: Array<{ id: string, type: string, content: unknown, style: unknown, advanced: unknown, order: number, isActive: boolean }> }> } } };
 
+export type PublicPageLayoutKeyQueryVariables = Exact<{
+  workspaceSlug: string;
+  pageSlug: string;
+}>;
+
+
+export type PublicPageLayoutKeyQuery = { public: { page: { layoutKey: string | null } } };
+
+export type PublicPageLayoutsByKeyQueryVariables = Exact<{
+  workspaceSlug: string;
+  layoutKey: string;
+}>;
+
+
+export type PublicPageLayoutsByKeyQuery = { public: { page: { layoutsByKey: Array<{ region: string, settings: unknown, blocks: Array<{ id: string, type: string, content: unknown, style: unknown, advanced: unknown, order: number, isActive: boolean }> }> } } };
+
 export type PublicModelRecordsQueryVariables = Exact<{
   workspaceId: string;
   modelSlug: string;
@@ -114,12 +134,13 @@ export type PublicModelRecordsQueryVariables = Exact<{
   locale?: string | null | undefined;
   limit?: number | null | undefined;
   offset?: number | null | undefined;
+  after?: string | null | undefined;
   populate?: Array<string> | string | null | undefined;
   previewSecret?: string | null | undefined;
 }>;
 
 
-export type PublicModelRecordsQuery = { public: { model: { records: { total: number, hasMore: boolean, items: Array<{ id: string, modelId: string, data: unknown, status: string | null, createdAt: string, updatedAt: string }> } } } };
+export type PublicModelRecordsQuery = { public: { model: { records: { total: number, hasMore: boolean, nextCursor: string | null, items: Array<{ id: string, modelId: string, data: unknown, status: string | null, createdAt: string, updatedAt: string }> } } } };
 
 export type PublicRecordsByIdsQueryVariables = Exact<{
   workspaceId: string;
@@ -163,13 +184,6 @@ export type SubmitSiteFormMutationVariables = Exact<{
 
 
 export type SubmitSiteFormMutation = { public: { form: { submit: { success: boolean, message: string, submissionId: string | null, redirectUrl: string | null } } } };
-
-export type PublishedPagesQueryVariables = Exact<{
-  workspaceSlug: string;
-}>;
-
-
-export type PublishedPagesQuery = { public: { page: { list: Array<{ slug: string, publishedAt: string | null }> } } };
 
 export type BlogPageQueryVariables = Exact<{
   workspaceSlug: string;
@@ -277,20 +291,31 @@ export const PublicPageByIdDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<PublicPageByIdQuery, PublicPageByIdQueryVariables>;
-export const PublicPagesDocument = new TypedDocumentString(`
-    query PublicPages($workspaceSlug: String!) {
+export const PublicPageSummariesDocument = new TypedDocumentString(`
+    query PublicPageSummaries($workspaceSlug: String!, $limit: Int, $offset: Int, $after: String, $includeTotal: Boolean!) {
   public {
     page {
-      list(workspaceSlug: $workspaceSlug) {
-        id
-        slug
-        updatedAt
-        publishedAt
+      listPage(
+        workspaceSlug: $workspaceSlug
+        limit: $limit
+        offset: $offset
+        after: $after
+      ) {
+        items {
+          id
+          slug
+          updatedAt
+          publishedAt
+          order
+        }
+        total @include(if: $includeTotal)
+        hasMore
+        nextCursor
       }
     }
   }
 }
-    `) as unknown as TypedDocumentString<PublicPagesQuery, PublicPagesQueryVariables>;
+    `) as unknown as TypedDocumentString<PublicPageSummariesQuery, PublicPageSummariesQueryVariables>;
 export const PublicPageMetaDocument = new TypedDocumentString(`
     query PublicPageMeta($workspaceSlug: String!, $slug: String!) {
   public {
@@ -331,8 +356,38 @@ export const PublicPageLayoutsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<PublicPageLayoutsQuery, PublicPageLayoutsQueryVariables>;
+export const PublicPageLayoutKeyDocument = new TypedDocumentString(`
+    query PublicPageLayoutKey($workspaceSlug: String!, $pageSlug: String!) {
+  public {
+    page {
+      layoutKey(workspaceSlug: $workspaceSlug, pageSlug: $pageSlug)
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PublicPageLayoutKeyQuery, PublicPageLayoutKeyQueryVariables>;
+export const PublicPageLayoutsByKeyDocument = new TypedDocumentString(`
+    query PublicPageLayoutsByKey($workspaceSlug: String!, $layoutKey: String!) {
+  public {
+    page {
+      layoutsByKey(workspaceSlug: $workspaceSlug, layoutKey: $layoutKey) {
+        region
+        blocks {
+          id
+          type
+          content
+          style
+          advanced
+          order
+          isActive
+        }
+        settings
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PublicPageLayoutsByKeyQuery, PublicPageLayoutsByKeyQueryVariables>;
 export const PublicModelRecordsDocument = new TypedDocumentString(`
-    query PublicModelRecords($workspaceId: String!, $modelSlug: String!, $filter: JSON, $sort: String, $locale: String, $limit: Int, $offset: Int, $populate: [String!], $previewSecret: String) {
+    query PublicModelRecords($workspaceId: String!, $modelSlug: String!, $filter: JSON, $sort: String, $locale: String, $limit: Int, $offset: Int, $after: String, $populate: [String!], $previewSecret: String) {
   public {
     model {
       records(
@@ -343,6 +398,7 @@ export const PublicModelRecordsDocument = new TypedDocumentString(`
         locale: $locale
         limit: $limit
         offset: $offset
+        after: $after
         populate: $populate
         previewSecret: $previewSecret
       ) {
@@ -356,6 +412,7 @@ export const PublicModelRecordsDocument = new TypedDocumentString(`
         }
         total
         hasMore
+        nextCursor
       }
     }
   }
@@ -506,18 +563,6 @@ export const SubmitSiteFormDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SubmitSiteFormMutation, SubmitSiteFormMutationVariables>;
-export const PublishedPagesDocument = new TypedDocumentString(`
-    query PublishedPages($workspaceSlug: String!) {
-  public {
-    page {
-      list(workspaceSlug: $workspaceSlug) {
-        slug
-        publishedAt
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<PublishedPagesQuery, PublishedPagesQueryVariables>;
 export const BlogPageDocument = new TypedDocumentString(`
     query BlogPage($workspaceSlug: String!, $slug: String!, $previewSecret: String) {
   public {

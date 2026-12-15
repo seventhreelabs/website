@@ -1,7 +1,9 @@
 import { cache as memo } from "react";
-import { cmssyCachedFetch, type CmssyDataCacheOptions } from "@cmssy/next/server";
+import { unstable_cache } from "next/cache";
+import { CMSSY_CONTENT_TAG, cmssyCachedFetch, type CmssyDataCacheOptions } from "@cmssy/next/server";
 import type { CmssyLocalizedValue } from "@cmssy/react";
-import { localizedPath } from "@cmssy/core/internal";
+import { fetchAllCmssyPageSummaries } from "@cmssy/core";
+import { localizedPath, resolveApiUrl } from "@cmssy/core/internal";
 import { cmssy } from "@/cmssy.config";
 import { siteLocales } from "@/lib/cmssy/locales";
 import { cmssyClient } from "@/lib/cmssy/client";
@@ -9,22 +11,18 @@ import type { CmssyPageData } from "@cmssy/react";
 import {
   PublicPageByIdDocument,
   PublicPageMetaDocument,
-  PublicPagesDocument,
-  PublishedPagesDocument,
 } from "@/lib/graphql/generated/graphql";
 import { siteConfig } from "@/services/site";
 import { localize } from "@/utils/localize";
 
 /** Published page paths for generateStaticParams, once per enabled language. */
 export async function publishedPaths(): Promise<{ path: string[] }[]> {
-  const locales = await siteLocales();
-  const data = await cmssyClient.query(
-    PublishedPagesDocument,
-    { workspaceSlug: cmssy.workspaceSlug },
-    { public: true, retry: {} },
-  );
+  const [locales, pages] = await Promise.all([
+    siteLocales(),
+    pageSummaries("build"),
+  ]);
 
-  return data.public.page.list
+  return pages
     .filter((page) => !page.slug.startsWith("/blog/") && page.publishedAt)
     .flatMap((page) =>
       locales.locales.map((locale) => ({
@@ -35,30 +33,55 @@ export async function publishedPaths(): Promise<{ path: string[] }[]> {
     );
 }
 
-/**
- * Published pages with their last change - the sitemap. The 404 page is left
- * out. With `cache` the list joins the cmssy content cache, so publishing a
- * page refreshes it.
- */
+// Every scan reads live cursor windows, including the verification pass.
+async function pageSummaries(mode?: "build") {
+  const read = () => fetchAllCmssyPageSummaries(cmssy, { retry: mode ?? {}, verifyRoutes: true });
+  try {
+    return await read();
+  } catch (error) {
+    // Core reports concurrent route changes separately from transport retries.
+    if (!(error instanceof Error) ||
+        !/^(Published pages changed during pagination|Duplicate page (path|ID))\. Retry /.test(error.message)) {
+      throw error;
+    }
+    return read();
+  }
+}
+
+async function exportPages() {
+  const pages = await pageSummaries();
+  return pages
+    .filter((page) => !page.slug.startsWith("/blog/") && page.publishedAt)
+    .map(({ id, slug, updatedAt, publishedAt }) => ({ id, slug, updatedAt: updatedAt ?? publishedAt! }));
+}
+
+async function markdownSummaries(cache: CmssyDataCacheOptions) {
+  // Keep late writes from a previous publish out of the new cache entry.
+  const scope = [resolveApiUrl(cmssy.apiUrl), cmssy.org, cmssy.workspaceSlug];
+  const tags = [CMSSY_CONTENT_TAG, ...(cache.tags ?? [])];
+  const version = await unstable_cache(
+    async () => crypto.randomUUID(),
+    ["published-pages-generation", ...scope],
+    { tags, revalidate: false },
+  )();
+  return unstable_cache(
+    exportPages,
+    ["published-pages", ...scope, version],
+    { tags, revalidate: cache.revalidate },
+  )();
+}
+
+/** The sitemap reads live. Markdown exports share the tagged page list. */
 export async function publishedPages(
   cache?: CmssyDataCacheOptions,
 ): Promise<{ slug: string; updatedAt: string }[]> {
-  const [data, site] = await Promise.all([
-    cmssyClient.query(
-      PublicPagesDocument,
-      { workspaceSlug: cmssy.workspaceSlug },
-      {
-        public: true,
-        retry: {},
-        ...(cache ? { fetch: cmssyCachedFetch(cache) } : {}),
-      },
-    ),
-    siteConfig(cache),
-  ]);
-
-  return data.public.page.list
-    .filter((page) => !page.slug.startsWith("/blog/") && page.publishedAt && page.id !== site?.notFoundPageId)
-    .map((page) => ({ slug: page.slug, updatedAt: page.updatedAt }));
+  const pages = cache && cache.revalidate !== 0 ? await markdownSummaries(cache) : await exportPages();
+  // Resolve the fallback after the scan. Site settings have their own cache
+  // lifetime and may change independently of the page list.
+  const site = await siteConfig(cache);
+  return pages
+    .filter((page) => page.id !== site?.notFoundPageId)
+    .map(({ slug, updatedAt }) => ({ slug, updatedAt }));
 }
 
 export type PageMeta = { title: string; description: string };
